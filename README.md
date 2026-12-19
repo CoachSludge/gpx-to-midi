@@ -5,7 +5,7 @@ A standalone, offline-capable HTML page that converts Guitar Pro tablature to St
 ## Usage
 
 1. Download [index.html](https://raw.githubusercontent.com/CoachSludge/gpx-to-midi/main/index.html) (save the file, rather than copying the displayed source), or clone/download this repository.
-2. Open `index.html` in a current desktop browser. No installation, build, server, API key or internet connection is necessary.
+2. Open `index.html` in a current desktop browser. No installation, build, server, API key or internet connection is necessary. For VS Code Live Server, open the repository root and use **Go Live**; the same file also works when opened directly.
 3. Choose or drag in a Guitar Pro file.
 4. Click **Convert & download MIDI**. The resulting `.mid` file downloads under the original filename.
 5. Import the MIDI into your DAW (for example FL Studio, REAPER, Ableton Live or Logic Pro) and assign instruments to its tracks.
@@ -33,4 +33,4 @@ Copy **only `index.html`** to any static web directory (e.g. `/apps/gpx-to-midi/
 
 The original SvelteKit/Vercel project is retained under [legacy/](legacy/) for reference. It is not needed to run the new page. The old extension allowlist also now includes `.gp3` and `.gpx`; its remote API is not part of this repository, and its behavior has not been verified.
 
-The new page embeds the unmodified UMD build of [alphaTab 1.7.1](https://github.com/CoderLine/alphaTab/tree/v1.7.1), which reads the score and generates Standard MIDI File Type 1 without a backend. The library is licensed under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/). The corresponding library source is available at the version tag linked above. Copyright and license notices are preserved in the embedded script. The application code is covered by this repository's MIT license.
+The new page embeds the UMD build of [alphaTab 1.7.1](https://github.com/CoderLine/alphaTab/tree/v1.7.1), which reads the score and generates Standard MIDI File Type 1 without a backend. The library is licensed under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/). The corresponding library source is available at the version tag linked above. Copyright and license notices are preserved in the embedded script. Three HTML closing tags inside an embedded JavaScript string are escaped (without changing the string value) to prevent Live Server and similar tools from injecting their reload scripts into the library. The application code is covered by this repository's MIT license.
