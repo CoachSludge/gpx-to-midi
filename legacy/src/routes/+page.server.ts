@@ -25,7 +25,7 @@ function ensureFormDataIsValid(formData: FormData) {
 	if (!file) {
 		throw new Error('Missing file in form data');
 	}
-	const fileExtension = file.name.split('.').at(-1);
+	const fileExtension = file.name.split('.').at(-1)?.toLowerCase();
 	if (!SUPPORTED_FILE_TYPES.includes('.' + fileExtension)) {
 		throw new Error(`Non supported file type: ${fileExtension}`);
 	}
