@@ -10,7 +10,7 @@ A standalone, offline-capable HTML page that converts Guitar Pro tablature to St
 4. Click **Convert & download MIDI**. The resulting `.mid` file downloads under the original filename.
 5. Import the MIDI into your DAW (for example FL Studio, REAPER, Ableton Live or Logic Pro) and assign instruments to its tracks.
 
-The MIDI includes note and timing data, tempo/time signatures, instrument program changes and supported performance effects. MIDI does not contain recorded audio, guitar amp settings or the original instrument sounds. Not every Guitar Pro articulation can be represented exactly in standard MIDI.
+The MIDI includes the original score track names and instrument-name metadata, note and timing data, tempo/time signatures, instrument program changes and supported performance effects. Reconvert older exports to include the new names. In FL Studio, use the Piano roll MIDI import dialog to select the track. Display of embedded names depends on the DAW/import mode; if your version still displays numbers, the converter lists names in MIDI track order. MIDI does not contain recorded audio, guitar amp settings or the original instrument sounds. Not every Guitar Pro articulation can be represented exactly in standard MIDI.
 
 ### Input formats
 

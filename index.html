@@ -144,6 +144,59 @@
   // Prevent a file dropped outside the drop zone from navigating away.
   window.addEventListener('dragover', (event) => event.preventDefault());
   window.addEventListener('drop', (event) => event.preventDefault());
+  // Zero-based General MIDI programs (the source program change remains untouched).
+  const gmInstruments = [
+    'Acoustic Grand Piano','Bright Acoustic Piano','Electric Grand Piano','Honky-Tonk Piano','Electric Piano 1','Electric Piano 2','Harpsichord','Clavinet',
+    'Celesta','Glockenspiel','Music Box','Vibraphone','Marimba','Xylophone','Tubular Bells','Dulcimer',
+    'Drawbar Organ','Percussive Organ','Rock Organ','Church Organ','Reed Organ','Accordion','Harmonica','Tango Accordion',
+    'Nylon Acoustic Guitar','Steel Acoustic Guitar','Jazz Electric Guitar','Clean Electric Guitar','Muted Electric Guitar','Overdriven Guitar','Distortion Guitar','Guitar Harmonics',
+    'Acoustic Bass','Fingered Electric Bass','Picked Electric Bass','Fretless Bass','Slap Bass 1','Slap Bass 2','Synth Bass 1','Synth Bass 2',
+    'Violin','Viola','Cello','Contrabass','Tremolo Strings','Pizzicato Strings','Orchestral Harp','Timpani',
+    'String Ensemble 1','String Ensemble 2','Synth Strings 1','Synth Strings 2','Choir Aahs','Voice Oohs','Synth Voice','Orchestra Hit',
+    'Trumpet','Trombone','Tuba','Muted Trumpet','French Horn','Brass Section','Synth Brass 1','Synth Brass 2',
+    'Soprano Sax','Alto Sax','Tenor Sax','Baritone Sax','Oboe','English Horn','Bassoon','Clarinet',
+    'Piccolo','Flute','Recorder','Pan Flute','Blown Bottle','Shakuhachi','Whistle','Ocarina',
+    'Square Lead','Sawtooth Lead','Calliope Lead','Chiff Lead','Charang Lead','Voice Lead','Fifths Lead','Bass and Lead',
+    'New Age Pad','Warm Pad','Polysynth Pad','Choir Pad','Bowed Pad','Metallic Pad','Halo Pad','Sweep Pad',
+    'Rain FX','Soundtrack FX','Crystal FX','Atmosphere FX','Brightness FX','Goblins FX','Echoes FX','Sci-Fi FX',
+    'Sitar','Banjo','Shamisen','Koto','Kalimba','Bagpipe','Fiddle','Shanai',
+    'Tinkle Bell','Agogo','Steel Drums','Woodblock','Taiko Drum','Melodic Tom','Synth Drum','Reverse Cymbal',
+    'Guitar Fret Noise','Breath Noise','Seashore','Bird Tweet','Telephone Ring','Helicopter','Applause','Gunshot'
+  ];
+  function instrumentName(track) {
+    if (track.staves.some(staff => staff.isPercussion)) return 'Drums / Percussion';
+    const {bank, program} = track.playbackInfo;
+    if (bank) return 'Bank ' + bank + ', Program ' + (program + 1);
+    return gmInstruments[program] || '';
+  }
+  function trackName(track, index) {
+    return track.name?.trim() || instrumentName(track) || 'Track ' + (index + 1);
+  }
+  function textMeta(trackIndex, type, value) {
+    const data = new TextEncoder().encode(value);
+    return {
+      track: trackIndex, tick: 0, type,
+      writeTo(stream) {
+        stream.writeByte(0xff);
+        stream.writeByte(type);
+        alphaTab.midi.MidiFile.writeVariableInt(stream, data.length);
+        for (const byte of data) stream.writeByte(byte);
+      }
+    };
+  }
+  function addTrackNames(score, midi) {
+    for (const [index, track] of score.tracks.entries()) {
+      // alphaTab exports MIDI tracks using the score's zero-based track index.
+      const midiTrack = midi.tracks[track.index];
+      if (!midiTrack) continue;
+      const name = trackName(track, index);
+      const instrument = instrumentName(track);
+      const events = [textMeta(track.index, 0x03, name)]; // Sequence/Track Name
+      if (instrument) events.push(textMeta(track.index, 0x04, instrument)); // Instrument Name
+      // Add only zero-tick metadata before the original events, preserving timing and notes.
+      midiTrack.events.unshift(...events);
+    }
+  }
   function createMidi(bytes) {
     const settings = new alphaTab.Settings();
     const score = alphaTab.importer.ScoreLoader.loadScoreFromBytes(bytes, settings);
@@ -151,6 +204,7 @@
     midi.format = alphaTab.midi.MidiFileFormat.MultiTrack;
     const handler = new alphaTab.midi.AlphaSynthMidiFileHandler(midi, true);
     new alphaTab.midi.MidiFileGenerator(score, settings, handler).generate();
+    addTrackNames(score, midi);
     return {score, bytes: midi.toBinary()};
   }
   function download(bytes, name) {
@@ -177,7 +231,9 @@
       const output = current.name.replace(accepted, '') + '.mid';
       for (const [index, track] of result.score.tracks.entries()) {
         const li = document.createElement('li');
-        li.textContent = track.name || 'Track ' + (index + 1);
+        const name = trackName(track, index);
+        const instrument = instrumentName(track);
+        li.textContent = instrument && name !== instrument ? name + ' — ' + instrument : name;
         tracks.append(li);
       }
       $('track-summary').textContent = result.score.tracks.length + ' score track(s) • ' + result.score.masterBars.length + ' bars';
